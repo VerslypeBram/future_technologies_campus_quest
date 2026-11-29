@@ -235,6 +235,79 @@ body:has(.scan) {
   max-width: 60ch;
 }
 
+.advice-check {
+  grid-column: 1 / -1;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.advice-check-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.advice-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.check-btn-yes:hover {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.check-btn-no:hover {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.check-btn-cancel {
+  border-color: transparent;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.check-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.advice-check-done {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.advice-check-stats {
+  font-variant-numeric: tabular-nums;
+}
+
 @keyframes advice-in {
   from { transform: translateY(10px); opacity: 0; }
   to { transform: none; opacity: 1; }

@@ -51,4 +51,23 @@ export async function saveScan(uid, { label, confidence, points }) {
     { merge: true },
   )
   await batch.commit()
+  return scanRef.id
+}
+
+/**
+ * Slaat anonieme zelf-check feedback op voor een scan (zonder beelden).
+ * Eén feedbackdocument per scanId.
+ */
+export async function saveFeedback(uid, { scanId, predictedLabel, correct, actualLabel = null }) {
+  const ref = doc(db, 'feedback', scanId)
+  const batch = writeBatch(db)
+  batch.set(ref, {
+    uid,
+    scanId,
+    predictedLabel,
+    correct,
+    actualLabel: correct ? null : actualLabel,
+    createdAt: serverTimestamp(),
+  })
+  await batch.commit()
 }

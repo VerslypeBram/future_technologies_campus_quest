@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { saveScan, watchScanCount, watchUser } from '../lib/firebase.js'
+import { saveFeedback, saveScan, watchScanCount, watchUser } from '../lib/firebase.js'
 
 // Anonieme gebruiker + live aantal gesorteerde verpakkingen uit Firestore.
 // saveScan bewaart per scan ook de punten, maar die worden niet getoond.
@@ -22,14 +22,26 @@ export default function useScans() {
   useEffect(() => (uid ? watchScanCount(uid, setCount) : undefined), [uid])
 
   const addScan = useCallback(
-    (scan) =>
-      uid &&
-      saveScan(uid, scan).catch((err) => {
+    (scan) => {
+      if (!uid) return Promise.resolve(null)
+      return saveScan(uid, scan).catch((err) => {
         console.error(err)
         setError('Scan opslaan mislukt.')
-      }),
+        return null
+      })
+    },
     [uid],
   )
 
-  return { count, addScan, error, ready: Boolean(uid) }
+  const addFeedback = useCallback(
+    (feedback) => {
+      if (!uid || !feedback?.scanId) return Promise.resolve()
+      return saveFeedback(uid, feedback).catch((err) => {
+        console.error(err)
+      })
+    },
+    [uid],
+  )
+
+  return { count, addScan, addFeedback, error, ready: Boolean(uid) }
 }

@@ -53,5 +53,22 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.lastScan == scanId;
       allow update, delete: if false;
     }
+
+    // Zelf-check feedback: maximaal één keer per eigen scan, zonder beelden.
+    match /feedback/{feedbackId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'scanId', 'predictedLabel', 'correct', 'actualLabel', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.scanId == feedbackId
+        && request.resource.data.predictedLabel in ['PMD', 'Papier/Karton', 'Restafval']
+        && request.resource.data.correct is bool
+        && (request.resource.data.correct
+          ? request.resource.data.actualLabel == null
+          : request.resource.data.actualLabel in ['PMD', 'Papier/Karton', 'Restafval']
+            && request.resource.data.actualLabel != request.resource.data.predictedLabel)
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
   }
 }

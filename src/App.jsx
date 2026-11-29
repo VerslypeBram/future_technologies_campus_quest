@@ -4,6 +4,7 @@ import AdviceCard from './components/AdviceCard.jsx'
 import Bins, { takeSnapshot } from './components/Bins.jsx'
 import useModel from './hooks/useModel.js'
 import useScans from './hooks/useScans.js'
+import { loadFeedbackStats, recordFeedback, saveFeedbackStats } from './lib/feedback.js'
 import { nextStreak, pickCompliment, streakMessage } from './lib/praise.js'
 import { loadMuted, playSuccess, saveMuted, unlockAudio } from './lib/sound.js'
 import { createStabilizer, topPrediction } from './lib/stabilizer.js'
@@ -20,11 +21,13 @@ function ScanFrame({ frameRef }) {
 
 export default function App() {
   const { model, error } = useModel()
-  const { count, addScan, error: scansError } = useScans()
+  const { count, addScan, addFeedback, error: scansError } = useScans()
   const [video, setVideo] = useState(null)
   const [predictions, setPredictions] = useState([])
   const [detection, setDetection] = useState({ status: 'idle', label: null, progress: 0 })
-  const [confirmed, setConfirmed] = useState(null) // laatste bevestigde herkenning: { label, confidence }
+  const [confirmed, setConfirmed] = useState(null) // laatste bevestigde herkenning: { id, label, confidence }
+  const [feedbackStats, setFeedbackStats] = useState(loadFeedbackStats)
+  const scanIdPromiseRef = useRef({ id: null, promise: null })
   const [toss, setToss] = useState(null) // item dat naar de vuilbak vliegt: { id, label, image }
   const [praise, setPraise] = useState(null) // compliment bij de laatste worp: { id, label, text, streak, landed }
   const [muted, setMuted] = useState(loadMuted)
@@ -74,7 +77,7 @@ export default function App() {
         streak.current = nextStreak(streak.current, id, STREAK.resetMs)
         const streakMsg = streakMessage(streak.current.count, STREAK.milestones)
         lastTossRef.current = { id, milestone: Boolean(streakMsg) }
-        setConfirmed({ label: result.label, confidence: top.probability })
+        setConfirmed({ id, label: result.label, confidence: top.probability })
         setPraise((prev) => ({
           id,
           label: result.label,
@@ -83,11 +86,30 @@ export default function App() {
           landed: false,
         }))
         setToss({ id, label: result.label, image: takeSnapshot(video, frameRef.current) })
-        addScan({ label: result.label, confidence: top.probability, points: POINTS_PER_SCAN })
+        const scanPromise = addScan({ label: result.label, confidence: top.probability, points: POINTS_PER_SCAN })
+        scanIdPromiseRef.current = { id, promise: scanPromise }
       }
     }, DETECTION.intervalMs)
     return () => clearInterval(id)
   }, [model, video, addScan])
+
+  const handleFeedback = useCallback(
+    async ({ correct, actualLabel }) => {
+      if (!confirmed) return
+      setFeedbackStats((prev) => {
+        const next = recordFeedback(prev, correct)
+        saveFeedbackStats(next)
+        return next
+      })
+      const entry = scanIdPromiseRef.current
+      if (entry.id !== confirmed.id || !entry.promise) return
+      const scanId = await entry.promise
+      if (scanId) {
+        addFeedback({ scanId, predictedLabel: confirmed.label, correct, actualLabel })
+      }
+    },
+    [confirmed, addFeedback],
+  )
 
   const best = predictions.length ? topPrediction(predictions) : null
   // Tijdens het herkennen van een nieuwe verpakking toont de sheet de voortgang, daarna weer het advies.
@@ -169,7 +191,15 @@ export default function App() {
           </div>
         )}
 
-        {showAdvice && <AdviceCard label={confirmed.label} confidence={confirmed.confidence} />}
+        {showAdvice && (
+          <AdviceCard
+            key={confirmed.id}
+            label={confirmed.label}
+            confidence={confirmed.confidence}
+            onFeedback={handleFeedback}
+            feedbackStats={feedbackStats}
+          />
+        )}
 
         {predictions.length > 0 && (
           <ul className="scores" aria-label="Zekerheid per klasse">
