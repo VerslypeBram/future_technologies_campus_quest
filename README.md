@@ -1,11 +1,11 @@
 # Smart Sort Quest (Campus Quest – Track D)
 
-Een mobiele webapplicatie waarmee je afval correct leert sorteren (`PMD`, `Papier/Karton`, `Restafval`) met behulp van een zelfgetraind beeldherkenningsmodel. De app draait volledig in de browser op een smartphone via HTTPS en beloont correcte scans met een compliment. Op de achtergrond houdt Firebase per gebruiker de scans en punten bij; de app toont het aantal gesorteerde verpakkingen.
+Een mobiele webapplicatie waarmee je afval correct leert sorteren (`PMD`, `Papier/Karton`, `Restafval`) met behulp van een zelfgetraind beeldherkenningsmodel. De app draait volledig in de browser via HTTPS en beloont correcte scans met een worp-animatie, een compliment en een subtiel geluidje (ook te muten), plus een snelle `Klopt`/`Fout`-zelfcheck. Op de achtergrond houdt Firebase per gebruiker de scans, punten en feedback bij; de app toont het aantal gesorteerde verpakkingen.
 
 ## 🔗 Live Demo & Video
 
 - **Live HTTPS-app:** https://future-technologies-campus-quest.vercel.app/
-- **Demovideo (max. 2 min):** `[Plaats hier de link naar je demovideo]`
+- **Demovideo (max. 2 min):** https://youtube.com/shorts/GZ8D965WJX4
 
 ---
 
@@ -23,11 +23,9 @@ Een mobiele webapplicatie waarmee je afval correct leert sorteren (`PMD`, `Papie
 ## 🧠 Dataset & Modeltraining
 
 - **Tool:** Google Teachable Machine (Image Project – Standard image model)
-- **Omvang:** 100 foto's per klasse (400 beelden in totaal). Een deel van de foto's toont hetzelfde object vanuit andere hoeken.
-- **Variatie:**
-  - Verschillende objecten per afvalstroom (intact én gedeeltelijk ingedeukt/verkreukeld).
-  - Opgenomen op meerdere momenten van de dag (natuurlijk daglicht vs. kunstlicht).
-  - Gefotografeerd op verschillende ondergronden (hout, wit bureau, donkere vloer) om achtergrond-bias te beperken.
+- **Inhoud & variatie:**
+  - Vooral foto's van blikjes, plastic flessen, een zakdoekpakje, karton en papier (zonder etensresten), vanuit meerdere hoeken.
+  - Meerdere keren opnieuw getraind met extra foto's (o.a. van de schoolomgeving en het plafond bij `Geen verpakking`).
 - **Export:** TensorFlow.js-export (`model.json`, `metadata.json`, `weights.bin`) in [`public/model/`](public/model/).
 - **Testen & fouten:** zie [`docs/faalsituaties.md`](docs/faalsituaties.md).
 
@@ -37,7 +35,7 @@ Een mobiele webapplicatie waarmee je afval correct leert sorteren (`PMD`, `Papie
 
 - Alle trainingsfoto's bevatten enkel losse objecten en ondergronden (geen personen).
 - **Beelden blijven op het toestel.** Het model draait lokaal in de browser via TensorFlow.js. Camerabeelden worden nooit geüpload of opgeslagen.
-- Naar Firebase gaat enkel een bevestigde scan: **label, zekerheid, punten en tijdstip**, gekoppeld aan een anonieme gebruikers-ID (geen naam of e-mail).
+- Naar Firebase gaat enkel een bevestigde scan (**label, zekerheid, punten en tijdstip**) en optionele zelf-check feedback (**voorspeld label, juist/fout en eventueel het juiste label**), gekoppeld aan een anonieme gebruikers-ID (geen naam, e-mail of foto's).
 
 ---
 
@@ -52,7 +50,7 @@ Een mobiele webapplicatie waarmee je afval correct leert sorteren (`PMD`, `Papie
 
 1. **Zekerheidsdrempel & stabilisatie:** Een detectie telt pas mee bij `≥ 90%` zekerheid gedurende 6 opeenvolgende frames (~1,5 sec).
 2. **Reset-vereiste:** Na het scoren van punten moet de camera eerst 8 frames (~2 sec) `Geen verpakking` detecteren voordat een volgende scan punten oplevert. Zo telt hetzelfde object niet dubbel.
-3. **Firestore-regels** ([`firestore.rules`](firestore.rules)): een gebruiker kan enkel zijn eigen punten wijzigen, maximaal +10 per keer, en enkel scans met een geldig label en `≥ 90%` zekerheid opslaan.
+3. **Firestore-regels** ([`firestore.rules`](firestore.rules)): een gebruiker kan enkel zijn eigen punten wijzigen, maximaal +10 per keer, enkel scans met een geldig label en `≥ 90%` zekerheid opslaan, en hoogstens één keer feedback per scan bewaren.
 
 De beslislogica zit in [`src/lib/stabilizer.js`](src/lib/stabilizer.js) en is getest met Vitest (`npm test`).
 
@@ -83,6 +81,8 @@ De beslislogica zit in [`src/lib/stabilizer.js`](src/lib/stabilizer.js) en is ge
 
 ---
 
-## 📝 Reflectie
+## 📝 Reflectie & Verantwoording
 
-Zie [`docs/reflectie.md`](docs/reflectie.md).
+- Reflectie: [`docs/reflectie.md`](docs/reflectie.md)
+- Faalsituaties: [`docs/faalsituaties.md`](docs/faalsituaties.md)
+- AI-verantwoording: [`docs/ai-verantwoording.md`](docs/ai-verantwoording.md)
