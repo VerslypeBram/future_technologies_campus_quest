@@ -64,8 +64,15 @@ body:has(.scan) {
   pointer-events: none;
 }
 
+.scan-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .scan-title,
-.scan-count {
+.scan-count,
+.scan-sound {
   margin: 0;
   padding: 10px 16px;
   border-radius: 999px;
@@ -75,6 +82,20 @@ body:has(.scan) {
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+}
+
+.scan-sound {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.scan-sound[aria-pressed='true'] {
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .scan-count {
